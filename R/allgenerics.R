@@ -81,7 +81,7 @@ bic <- function(x, sequences, ncpu=2) {
 #' @author  Annthomy Gilles, Alexandre Seiller
 #' @return the vector of simulated sequence
 
-#' @import utils
+#' @importFrom utils write.table
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}

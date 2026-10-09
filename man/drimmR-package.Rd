@@ -13,3 +13,21 @@ Several statistical frameworks are taken into account (one or several samples, c
 of the same length). Computation of probabilities of appearance of a word along a sequence
 under a given model are also considered.
 }
+\author{
+\strong{Maintainer}: Nicolas Vergne \email{nicolas.vergne@univ-rouen.fr} (<nicolas.vergne@univ-rouen.fr>)
+
+Authors:
+\itemize{
+  \item Corentin Lothodé (<corentin.lothode@univ-angers.fr>)
+  \item Alexandre Seiller
+  \item Vlad Stefan Barbu (<vladstefan.barbu@univ-rouen.fr>)
+}
+
+Other contributors:
+\itemize{
+  \item Victor Mataigne [contributor]
+  \item Arnaud Lefebvre [contributor]
+  \item Annthomy Gilles [contributor]
+}
+
+}

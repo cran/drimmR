@@ -1,7 +1,7 @@
 Type: Package
 Package: drimmR
 Title: Estimation, Simulation and Reliability of Drifting Markov Models
-Version: 1.0.3
+Version: 1.0.4
 Authors@R: c(person(given = "Nicolas",
                     family = "Vergne",
                     role = c("aut", "cre"),
@@ -39,13 +39,14 @@ License: GPL-3
 Depends: R (>= 2.10)
 Encoding: UTF-8
 LazyData: true
-Suggests: utils, knitr, rmarkdown
+Suggests: knitr, rmarkdown
 Imports: seqinr, ggplot2, parallel, parallelly, doParallel, foreach,
         dplyr, Rdpack, reshape2
+VignetteBuilder: knitr
 RdMacros: Rdpack
 RoxygenNote: 7.3.3
 NeedsCompilation: no
-Packaged: 2026-02-12 19:11:28 UTC; nvergne
+Packaged: 2026-10-09 12:13:58 UTC; corentin
 Author: Nicolas Vergne [aut, cre] (<nicolas.vergne@univ-rouen.fr>),
   Corentin Lothodé [aut] (<corentin.lothode@univ-angers.fr>),
   Alexandre Seiller [aut],
@@ -55,4 +56,4 @@ Author: Nicolas Vergne [aut, cre] (<nicolas.vergne@univ-rouen.fr>),
   Vlad Stefan Barbu [aut] (<vladstefan.barbu@univ-rouen.fr>)
 Maintainer: Nicolas Vergne <nicolas.vergne@univ-rouen.fr>
 Repository: CRAN
-Date/Publication: 2026-02-12 22:00:02 UTC
+Date/Publication: 2026-10-09 15:40:02 UTC

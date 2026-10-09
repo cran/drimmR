@@ -91,7 +91,8 @@
 #'
 #' @return An object of class \code{dmm}
 #' @export
-#' @import parallelly doParallel seqinr foreach
+#' @import doParallel seqinr foreach
+#' @importFrom parallelly availableCores
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -229,7 +230,6 @@ fitdmm <- function(sequences, order, degree, states,  init.estim = c("mle", "fre
     if(fit.method=="mean"){
       # List to store X the solution for each sequence
       X_list <- list()
-      print(length(X_list))
       foreach(s=listS, .combine = "c") %do% {
         ## Get Result and Coefficient matrices for each sequence
         pos <- lapply(mers[i:(i + length(states) - 1)], .get_pos, sequence = s,
@@ -409,7 +409,8 @@ getTransitionMatrix.dmm <- function(x, pos) {
 #' @author Alexandre Seiller
 
 #' @return A vector or matrix of stationary law probabilities
-#' @import doParallel parallelly
+#' @import doParallel
+#' @importFrom parallelly availableCores
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -552,7 +553,8 @@ getStationaryLaw.dmm <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2){
 #' @author Alexandre Seiller
 #'
 #' @return A vector or matrix of distribution probabilities
-#' @import doParallel parallelly
+#' @import doParallel
+#' @importFrom parallelly availableCores
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -717,7 +719,8 @@ getDistribution.dmm <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2){
 #'
 #' @return A list of log-likelihood (numeric)
 #' @export
-#' @import parallel parallelly
+#' @import parallel
+#' @importFrom parallelly availableCores
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}

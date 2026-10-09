@@ -1,3 +1,15 @@
+# drimmR 1.0.4 (2026-10-09)
+
+## Bug Fixes
+
+- Restored the `vignettes/` directory and `VignetteBuilder: knitr` in `DESCRIPTION`, so `vignette("drimmR")` is available again.
+- `utils` is no longer listed in `Suggests` while being imported in `NAMESPACE`.
+- `makeCluster()` no longer spawns every available core during the examples/tests, so the parallel helpers keep the documented `ncpu = 2` default and only call `parallelly::availableCores()` when the user asks for it with `ncpu = -1`.
+- `parallelly` is imported with `@importFrom parallelly availableCores` instead of a full `@import`.
+- Vignette examples write their `output_file` to `tempfile()` instead of `file.txt`.
+
+---
+
 # drimmR 1.0.3 (2026-02-12)
 
 ## Changes

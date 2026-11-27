@@ -15,7 +15,7 @@ getDistribution(x, pos, all.pos = FALSE, internal = FALSE, ncpu = 2)
 
 \item{internal}{`FALSE` (default) ; `TRUE` (for internal use of the \link[drimmR]{distributions} function)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A vector or matrix of distribution probabilities

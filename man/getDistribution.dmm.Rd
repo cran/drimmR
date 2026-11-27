@@ -13,12 +13,14 @@
 
 \item{all.pos}{`FALSE` (default, evaluation at position index) ; `TRUE` (evaluation for all position indices)}
 
-\item{internal}{`FALSE` (default) ; `TRUE` (for internal use of \link[drimmR]{distributions} function)}
+\item{internal}{`FALSE` (default) ; `TRUE` (only the product of the transition matrices from position k to \code{pos}, without the initial law)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
-A vector or matrix of distribution probabilities
+With \code{all.pos = FALSE}, the law at position \code{pos} of the state (order 1) or of the
+  word of length k ending at \code{pos} (order k > 1). With \code{all.pos = TRUE}, a matrix giving
+  the law of the state at each position from k to n.
 }
 \description{
 Evaluate the distribution of the DMM at a given position or at every position

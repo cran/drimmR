@@ -15,7 +15,7 @@
 
 \item{internal}{`FALSE` (default) ; `TRUE` (for internal use of th initial law of \link[drimmR]{fitdmm} and word applications)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A vector or matrix of stationary law probabilities

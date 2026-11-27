@@ -27,7 +27,7 @@ reliability(
 
 \item{plot}{\code{FALSE} (default); \code{TRUE} (display a figure plot of reliability probabilities by position)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A vector of length k + 1 giving the values of the reliability for the period \eqn{[0 \ldots k]}

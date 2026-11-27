@@ -197,29 +197,24 @@ M(l) = 1 -  \boldsymbol{\alpha}^{D} \; \prod_{t=1}^l \left( \left(1 - \frac{t}{n
 ::: proposition
 []{#prop_BMPDrift label="prop_BMPDrift"} For a linear drifting Markov
 chain of order $1$ $(X_t)_{0 \leq t \leq n},$ the BMP-failure rate at
-time $l  at time$l,$$l N,$is given by
-%
-\begin{equation} \label{eq_BMPDrift}
-\lambda(l)  \left\{
+time $l,$ $l \in \mathbb N,$ is given by $$\label{eq_BMPDrift}
+\lambda(l) = \left\{
     \begin{array}{ll}
-         1- \frac{\mu_0^U \ \prod_{t=1}^{l}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U}{\mu_0^U \ \prod_{t=1}^{l-1}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U} \ \ , \ \text{si R(l-1) != 0 }\\
-        0 \ , \ otherwise \\
+         1- \frac{\mu_0^U \ \prod_{t=1}^{l}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U}{\mu_0^U \ \prod_{t=1}^{l-1}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U} \ \ , \ \text{if } l \ge 1 \text{ and } R(l-1) \neq 0, \\
+        1 - R(0) \ , \ \text{if } l = 0, \\
+        0 \ , \ \text{otherwise}. \\
     \end{array}
-\right.
-\end{equation}
+\right.$$
+:::
 
-\end{proposition}
-
-
-
-\begin{proposition}\label{prop_RGDrift}
-For a linear drifting Markov chain of order$1$$(X_t)\_0t n,$
-the RG-failure rate at time$l at time $l,$ $l \in \mathbb N,$ is
+::: proposition
+[]{#prop_RGDrift label="prop_RGDrift"} For a linear drifting Markov chain of order $1$ $(X_t)_{0 \leq t \leq n},$
+the RG-failure rate at time $l,$ $l \in \mathbb N,$ is
 given by $$\label{eq_RGDrift}
-r(l)  \left\{
+r(l) = \left\{
   \begin{array}{ll}
-  -\ln \frac{\mu_0^U \ \prod_{t=1}^{l}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U}{\mu_0^U \ \prod_{t=1}^{l-1}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U} \ \ , \ if \ l \ge 1 \ ,\\
-  -\ln R(0) \ , \ if \ \ l = 0 \\
+  -\ln \frac{\mu_0^U \ \prod_{t=1}^{l}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U}{\mu_0^U \ \prod_{t=1}^{l-1}( \ (1-\frac{t}{n}) \pi_0^{UU} + (\frac{t}{n}) \pi_1^{UU}) \ \mathbb{1}^U} \ \ , \ \text{if } l \ge 1, \\
+  -\ln R(0) \ , \ \text{if } l = 0. \\
   \end{array}
   \right.$$
 :::
@@ -293,9 +288,25 @@ estimators of the reliability metrics.
 The package is principally devoted to the simulation and estimation of
 drifting Markov models, as well as to the estimation of associated
 reliability measures and to the computation of the probabilities of a
-word occurrence under a given model. All the different possibilities of
-the package are illustrated in Figure [2](#fig){reference-type="ref"
-reference="fig"}.
+word occurrence under a given model.
+
+The package is organized around objects of class `dmm`. A model is
+created either by `fitdmm()`, which estimates it from one or several
+sequences, or by `dmm()`, which builds it from parameters given by the
+user. All the other functions take such an object as input. They are
+listed by task in the table below and detailed in the following
+sections.
+
+| Task | Functions | Output |
+|:-----|:----------|:-------|
+| Create a model | `fitdmm()`, `dmm()` | an object of class `dmm` |
+| Goodness of fit | `loglik()`, `aic()`, `bic()` | log-likelihood, AIC, BIC of sequences |
+| Transition matrices and laws | `getTransitionMatrix()`, `getDistribution()`, `getStationaryLaw()`, `distributions()`, `stationary_distributions()` | matrix at a position; distributions and stationary laws at one or all positions |
+| Words | `word_probability()`, `word_probabilities()`, `words_probabilities()`, `lengthWord_probabilities()` | probabilities of appearance of words along the sequence |
+| Reliability | `reliability()`, `availability()`, `maintainability()`, `failureRate()` | values over the period $[k_1, k_2]$, optionally plotted |
+| Simulation | `simulate()` | a simulated sequence |
+
+Table: Functions of `drimmR` by task.
 
 ## Estimation of drifting Markov models {#subsection_pack_estim}
 
@@ -315,9 +326,16 @@ The different **arguments** of this function are:
 -   `degree`: Degree of the polynomials (e.g., linear drifting if
     degree=1, etc.)
 
--   `states`: Vector of states space of length s \> 1
+-   `states`: Vector of states space of length s \> 1 (the states are
+    sorted in alphabetical order in the estimated model)
 
--   `init.estim`: Method used to estimate the initial law.
+-   `init.estim`: Method used to estimate the initial law: "mle"
+    (default), "freq", "prod", "stationary", "unif", or a numeric
+    vector giving the initial law of the words of length `order`
+
+-   `fit.method`: "sum" (default, least squares estimator over all the
+    sequences) or "mean" (mean of the estimators computed on each
+    sequence)
 
 Here we have an example of an estimation of a drifting Markov model of
 order 1 and degree 1 using the function `fitdmm`, starting from a DNA
@@ -348,7 +366,10 @@ The functions `loglik`, `aic` and `bic` have the following
     (several) sequence(s)
 
 They return the numerical values of the log-likelihood, the AIC, the BIC
-of the sequence, respectively.
+of the sequence, respectively. The log-likelihood of a sequence
+$X_0, \ldots, X_{L-1}$ is
+$\log \mu(X_0 \ldots X_{k-1}) + \sum_{t=k}^{L-1} \log \Pi_{\frac{t}{n}}(X_{t-k} \ldots X_{t-1}, X_t)$,
+where $\mu$ is the initial law of the model.
 
 
 ```{r}
@@ -515,28 +536,42 @@ res[2]
 
 ## Simulation of drifting Markov models {#subsection_pack_simul}
 
-The simulation of drifting Markov models is carried out by the function
-`simulation` that has the following **arguments**:
+The simulation of drifting Markov models is carried out by the method
+`simulate` (of the generic function `stats::simulate`), that has the
+following **arguments**:
 
--   `DRIMM`: An object of class `dmm`
+-   `object`: An object of class `dmm`
 
--   `output_file`: File containing the simulated sequence
+-   `nsim`: Number of sequences to simulate (default 1)
 
--   `model_size`: Integer, the size of the model
+-   `seed`: Seed of the random number generator (optional)
+
+-   `output_file`: File containing the simulated sequence(s) in FASTA
+    format (optional)
+
+-   `model_size`: Integer, the length of the simulated sequence(s)
+
+The `order` first states are drawn according to the initial law of the
+model, then each state is drawn conditionally on the `order` previous
+ones.
 
 ```{r}
 data(lambda, package = "drimmR")
 dmm <- fitdmm(lambda, 1, 1, c('a','c','g','t'), init.estim = "freq")
 # simulate a sequence of length 20 000 from dmm
-simulate(dmm, tempfile("drimmR"), 20000)
+sim <- simulate(dmm, output_file = tempfile("drimmR"), model_size = 20000, seed = 1)
+head(sim, 30)
+# frequencies of the states in the first and in the last 2 000 positions
+table(sim[1:2000]) / 2000
+table(sim[18001:20000]) / 2000
 ```
 
 ## Reliability of drifting Markov models {#subsection_pack_reliab}
 
 The reliability measures are computed by means of the following
-functions: `A` (availability), `R` (reliability,survival function), `M`
-(maintainability), `errorRate` (the classical failure rate, called
-BMP-failure rate and a more recent failure rate adapted to discrete
+functions: `availability`, `reliability` (survival function),
+`maintainability` and `failureRate` (the classical failure rate, called
+BMP-failure rate, and a more recent failure rate adapted to discrete
 data, called RG-failure rate). For more details on these reliability
 measures one can see **@Bar2004b**; **@Bar2008b**. All these functions have
 the following **arguments**:
@@ -549,8 +584,8 @@ the following **arguments**:
 -   `k2`: An integer, end position for the computation of the
     corresponding reliability measure
 
--   `s1`: Character vector of the subspace working states (up-states)
-    among the state space vector s.t. s1 \< s
+-   `upstates`: Character vector of the working states (up-states) $U$,
+    a strict subset of the state space
 
 -   `output_file`: File containing the estimated/computed values of the
     corresponding reliability measure at each position of the selected
@@ -559,17 +594,21 @@ the following **arguments**:
 -   `plot`: display figure plot of the corresponding reliability measure
     along the positions if TRUE
 
-The function `errorRate` enables to select the type of evaluated failure
-rate with an additional argument :
+The function `failureRate` enables to select the type of evaluated
+failure rate with an additional argument :
 
--   `error.rate`: Default=\"BMP\", then BMP-failure-rate is the method
-    used to estimate the error rate. If error.rate= \"RG\", then
-    RG-failure rate is the method used to estimate the error rate.
+-   `failure.rate`: Default="BMP", then the BMP-failure rate is
+    computed. If failure.rate= "RG", then the RG-failure rate is
+    computed.
 
-These functions return vectors with the values of the corresponding
-reliability measure.
+These functions return a list: a matrix with the positions $l$ from `k1`
+to `k2` and the values of the corresponding reliability measure given by
+the formulas of Section [2.2](#subsection_rel), the initial law
+$\boldsymbol{\alpha}$ being the initial law of the model (for instance
+$R(0) = \boldsymbol{\alpha}^{U} \mathbb{1}^U$, the probability that the
+system starts in a working state), and the plot if `plot=TRUE`.
 
-### Estimation of reliability {#subsection_pack_reliab}
+### Estimation of reliability {#subsection_pack_reliability}
 
 ```{r}
 data(lambda, package = "drimmR")
@@ -593,7 +632,7 @@ dmm <- fitdmm(lambda, 1, 1, c("a","c","g","t"), init.estim="freq", fit.method="s
 maintainability(dmm, k1=1, k2=10, upstates=c("a","c"), output_file = tempfile("drimmR"), plot=TRUE)
 ```
 
-### Estimation of failure rates {#subsection_pack_reliab}
+### Estimation of failure rates {#subsection_pack_failure}
 
 ```{r}
 data(lambda, package = "drimmR")
@@ -629,4 +668,3 @@ point out three of them.
     package. Thus we have the computation of the probabilities and
     expectations of appearance of a given word along the sequence.
 
-![Flowchart of the `drimmR package. `](fig.jpg){#fig width="70%"}

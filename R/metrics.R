@@ -9,7 +9,7 @@
 #' @param x An object of class \code{dmm}
 #' @param start Start position :  a positive integer giving the start position along the sequence from which the stationary laws of the DMM should be computed
 #' @param end End position : a positive integer giving the end position along the sequence until which the stationary laws of the DMM should be computed
-#' @param step A step (integer)
+#' @param step Default=1. A step (integer)
 #' @param output_file (Optional) A file containing matrix of stationary laws (e.g, "C:/.../SL.txt")
 #' @param plot \code{FALSE} (default); \code{TRUE} (display a figure plot of stationary distribution probabilities by position)
 #' @author Alexandre Seiller
@@ -28,82 +28,48 @@
 #' dmm <- fitdmm(lambda, 1, 1, c('a','c','g','t'), init.estim = "freq",fit.method="sum")
 #' stationary_distributions(dmm,start=1,end=1000,step=100, plot=TRUE)
 
-stationary_distributions <- function(x, start = 1, end = NULL, step = NULL, output_file=NULL, plot=FALSE){
+stationary_distributions <- function(x, start = 1, end = NULL, step = 1, output_file=NULL, plot=FALSE){
 
-  if (!(.is_valid_integer(start) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
-
+  if(isFALSE(inherits(x, "dmm"))){stop("'x' parameter must be of class 'dmm'")}
+  if (is.null(step)) step <- 1
+  if (is.null(end)) end <- x$length
+  if (!(.is_count(start) && .is_count(end) && .is_count(step) && step > 0))
+    stop("<start>, <end> and <step> must be non-negative integers (step > 0)")
+  if (start > end) stop("<start> must not exceed <end>")
 
   states <- x$states
-  order <- x$order
+  positions <- seq(from=start, to=end, by=step)
 
-  if (is.null(end))
-    end <- x$length
-
-  nbc <- length(states)
-  nbl <- length(states)^order
-
-  # Initialize matrix of stationary laws
-
-  stat_law <- matrix(nrow = length(seq(from=start, to=end, by=step)), ncol = nbc+1)
+  stat_law <- if (x$order == 0L) {
+    t(vapply(positions, function(p) as.vector(getTransitionMatrix(x, p)), numeric(length(states))))
+  } else .stationary_laws(x, positions)
+  stat_law <- cbind(positions, stat_law)
   colnames(stat_law) <-  c("position",states)
-
-
-  #  Get stationary law for each position from <start> to <end>
-
-  for (i in seq_along(seq(from=start, to=end, by=step))) {
-
-    stat_law[i,] <- c(seq(from=start, to=end, by=step)[i],getStationaryLaw(x, pos=seq(from=start, to=end, by=step)[i], all.pos=FALSE))
-
-  }
-
-  # stochasticity condition
-
-  if (any(rowSums(stat_law)< 0.99)){
-    warning("Non-stochasticity. Sum of matrix row must be equal to 1")}
-
-  # output file
 
   if (!is.null(output_file))
     utils::write.table(stat_law, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-  # Display figure plot example :
-
-
   if(isTRUE(plot)){
-
-    values <- c(stat_law[,c(2:c(length(x$states)+1))])
-    pos <- rep(stat_law[,1],length(x$states))
-    States <- rep(x$states, each=length(seq(from=start, to=end, by=step)))
-    tab <- data.frame(cbind(pos,States,values))
-    fig <- tab   %>% ggplot(aes(x=as.numeric(pos), y=as.numeric(values), group=States,
-                                colour=States)) +
-      geom_line() + geom_point()+ theme_bw() +
-      theme(panel.spacing.y=unit(1,"cm")) + guides(shape=guide_legend(title=NULL,
-                                                                      override.aes = list(alpha = 1))) +
-      theme(axis.title.x = element_text(size=10, face="bold"),
-            legend.title =element_text(size=10, face="bold" ),
-            axis.text =element_text(size=10, face="bold" ),
-            legend.text=element_text(size=10)) +
-      labs(x = "Position", y = "stationary laws",title=paste0("Evolution of
-   stationary laws along the sequence : "), fill="States :")
+    tab <- data.frame(pos = rep(positions, length(states)),
+                      States = rep(states, each = length(positions)),
+                      values = c(stat_law[, -1]))
+    fig <- ggplot(tab, aes(x=pos, y=values, group=States, colour=States)) +
+      geom_line() + geom_point() + theme_bw() +
+      labs(x = "Position", y = "Stationary laws", title = "Evolution of stationary laws along the sequence")
   }
-
 
   return(list(stat_law,if(isTRUE(plot)){fig}))
 }
-
-
-
 
 #' Distributions for a range of positions between <start> and <end>
 #'
 #' @param x An object of class \code{dmm}
 #' @param start  Start position :  a positive integer giving the start position along the sequence from which the distributions of the DMM should be computed
 #' @param end  End position :  a positive integer giving the end position along the sequence until which the distributions of the DMM should be computed
-#' @param step A step (integer)
+#' @param step Default=1. A step (integer)
 #' @param output_file (Optional) A file containing matrix of distributions (e.g, "C:/.../DIST.txt")
 #' @param plot \code{FALSE} (default); \code{TRUE} (display a figure plot of distribution probabilities by position)
-#' @param ncpu Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.
+#' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
 #' @return A matrix with positions and distributions of states
@@ -121,77 +87,46 @@ stationary_distributions <- function(x, start = 1, end = NULL, step = NULL, outp
 #' distributions(dmm,start=1,end=1000,step=100, plot=TRUE)
 #' }
 
-distributions <- function(x, start = 1, end = NULL, step = NULL, output_file=NULL, plot=FALSE, ncpu=2) {
+distributions <- function(x, start = 1, end = NULL, step = 1, output_file=NULL, plot=FALSE, ncpu=2) {
 
-  if (!(.is_valid_integer(start) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
-
+  if(isFALSE(inherits(x, "dmm"))){stop("'x' parameter must be of class 'dmm'")}
+  if (is.null(step)) step <- 1
+  if (is.null(end)) end <- x$length
+  if (!(.is_count(start) && .is_count(end) && .is_count(step) && step > 0))
+    stop("<start>, <end> and <step> must be non-negative integers (step > 0)")
+  if (start > end) stop("<start> must not exceed <end>")
+  if (end > x$length) stop("<end> must not exceed the model length")
 
   states <- x$states
-  order <- x$order
+  s <- length(states)
+  k <- x$order
+  positions <- seq(from=start, to=end, by=step)
 
-  if (is.null(end))
-    end <- x$length
-
-  nbc <- length(states)
-  nbl <- length(states)^order
-
-  # Initialize matrix of distributions
-
-  distrib <- matrix(nrow = length(seq(from=start, to=end, by=step)), ncol = nbc+1)
-  colnames(distrib) <-  c("position",states)
-
-
-  #  Distributions for each position from <start> to <end>
-
-  for (i in seq_along(seq(from=start, to=end, by=step))) {
-
-    # product of distribution with stationary law of k first states (internal=TRUE means only the recursive product of TM is done, so product with initial law is not done)
-    distrib[i,] <- c(seq(from=start, to=end, by=step)[i],
-                     getStationaryLaw(x, pos=c(start+order-1), all.pos=FALSE, ncpu=ncpu)%*% getDistribution(x, pos=seq(from=start, to=end, by=step)[i], all.pos=FALSE, internal=TRUE, ncpu=ncpu))
-
-
+  # law of X_t for t = k..n, by recursion from the initial law x$init
+  laws <- getDistribution(x, all.pos = TRUE)
+  law_at <- function(t) {
+    if (k == 0L) return(laws[t + 1L, ])
+    if (t >= k) return(laws[t - k + 1L, ])
+    # t < k: marginal of the (t+1)-th state of the initial word of length k
+    idx <- ((seq_len(s^k) - 1L) %/% s^(k - 1L - t)) %% s + 1L
+    as.vector(rowsum(as.vector(x$init), idx, reorder = TRUE))
   }
-
-  # stochasticity condition
-
-  if (any(rowSums(distrib)< 0.99)){
-    warning("Non-stochasticity. Sum of matrix row must be equal to 1")}
-
-  # output file
+  distrib <- cbind(positions, t(vapply(positions, law_at, numeric(s))))
+  colnames(distrib) <-  c("position",states)
 
   if (!is.null(output_file))
     utils::write.table(distrib, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-
-
-  # Display figure plot :
-
   if(isTRUE(plot)){
-
-    values <- c(distrib[,c(2:c(length(x$states)+1))])
-    pos <- rep(distrib[,1],length(x$states))
-    States <- rep(x$states, each=length(seq(from=start, to=end, by=step)))
-    tab <- data.frame(cbind(pos,States,values))
-    fig <- tab   %>% ggplot(aes(x=as.numeric(pos), y=as.numeric(values),
-                                group=States,colour=States)) +
-      geom_line() + geom_point()+ theme_bw() +
-      theme(panel.spacing.y=unit(1,"cm")) + guides(shape=guide_legend(title=NULL,
-                                                                      override.aes = list(alpha = 1))) +
-      theme(axis.title.x = element_text(size=10, face="bold"),
-            legend.title =element_text(size=10, face="bold" ),
-            axis.text =element_text(size=10, face="bold" ),
-            legend.text=element_text(size=10)) +
-      labs(x = "Position", y = "Distributions",
-           title=paste0("Evolution of distributions along the sequence : "),
-           fill="States :")
+    tab <- data.frame(pos = rep(positions, s), States = rep(states, each = length(positions)),
+                      values = c(distrib[, -1]))
+    fig <- ggplot(tab, aes(x=pos, y=values, group=States, colour=States)) +
+      geom_line() + geom_point() + theme_bw() +
+      labs(x = "Position", y = "Distributions", title = "Evolution of distributions along the sequence")
   }
 
   return(list(distrib,if(isTRUE(plot)){fig}))
 }
-
-
-
-
 
 #' Availability function
 #'
@@ -208,12 +143,11 @@ distributions <- function(x, start = 1, end = NULL, step = NULL, output_file=NUL
 #' @param upstates Character vector giving the subset of operational states U.
 #' @param output_file (Optional) A file containing matrix of availability probabilities (e.g, "C:/.../AVAL.txt")
 #' @param plot \code{FALSE} (default); \code{TRUE} (display a figure plot of availability probabilities by position)
-#' @param ncpu Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.
+#' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
 #' @return A vector of length k+1 giving the values of the availability for the period \eqn{[0 \ldots k]}
-#' @import doParallel ggplot2
-#' @importFrom parallelly availableCores
+#' @import ggplot2
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -232,151 +166,23 @@ distributions <- function(x, start = 1, end = NULL, step = NULL, output_file=NUL
 
 availability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, ncpu=2) {
 
-  if (!(.is_valid_integer(k1) | .is_valid_integer(k1) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
+  if (missing(k2)) stop("<End> not specified.")
+  .check_frame(x, k1, k2)
 
-  if (missing(k2)) {
-    stop("<End> not specified.")
-  }
+  U <- .upstates(x, upstates)
+  # A(t) = P(X_{t+k-1} in U): the last state of the word of length k is in U
+  last <- .last_state_index(length(x$states), x$order)
+  f <- as.numeric(x$states[last] %in% U)
 
-  # if ncpu is -1, we use all available cores
-  if(ncpu==-1){
-    ncpu = parallelly::availableCores()
-  }
-
-  order <- x$order
-  mod.length <- x$length
-  states <- x$states
-  init.law <- x$init.estim
-
-
-  getA <- matrix(NA, nrow=k2, ncol=1)
-
-
-
-  if(k1>=k2){stop("k1 must be stricly inferior to k2")}
-
-  if(order==0L){stop("Availability is not relevant for DMM of order 0")}
-
-
-  if(order==1L){
-
-    # upstates index of subspace of working states
-
-    `%nin%` <- Negate(`%in%`)
-    working.states <- states[states %in% unlist(strsplit(upstates, split=""))]
-    failure.states <- subset(states, subset=states %nin% working.states)
-
-    Pit <- lapply(c(1:k2),getTransitionMatrix, x=x)
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit[c(1:i)])
-
-    }
-
-    list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(states)^2))), matrix,nrow=length(states), ncol=length(states))
-    names(list.prod.mat) <- NULL
-
-    for(m in seq_along(seq(from=1,to=k2, by=1))){
-      getA[m,] <- init.law %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(c(diag(diag(length(working.states))),rep(0,length(failure.states))))
-    }
-
-    # add pos=0
-    getA <- rbind(init.law %*% c(diag(diag(length(working.states))),rep(0,length(failure.states))),getA)
-
-    # pos
-    getA <- cbind(c(0:k2), getA)
-
-    # select frame
-    getA <- getA[c(c(k1+1):c(k2+1)),]
-
-
-    # set names
-    colnames(getA) <- c("positions","availability")
-
-    parallel::stopCluster(cl)
-  }
-
-  # kth order
-
-  if(order > 1L){
-
-
-    grep.multpat <- Vectorize(grep, vectorize.args = "pattern")
-    working.states <- names(x$init.estim)[!(names(x$init.estim) %in% unique(c(grep.multpat(x$states[!(x$states %in% x$states[x$states %in% unlist(strsplit(upstates, split=""))])], names(x$init.estim),value=TRUE))))]
-
-    `%nin%` <- Negate(`%in%`)
-    failure.states <- subset(names(x$init.estim), subset=names(x$init.estim) %nin% working.states)
-
-    Pit <- list()
-    for(i in 1:k2){
-      Pit[[i]] <- .overlap_states(getTransitionMatrix(x,pos=i))
-    }
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit[c(1:i)])
-
-    }
-
-    list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(init.law)^2))), matrix,nrow=length(init.law), ncol=length(init.law))
-    names(list.prod.mat) <- NULL
-
-    for(m in seq_along(seq(from=1,to=k2, by=1))){
-      getA[m,] <- init.law %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(c(diag(diag(length(working.states))),rep(0,length(failure.states))))
-    }
-
-    # add pos=0
-    getA <- rbind(init.law %*% c(diag(diag(length(working.states))),rep(0,length(failure.states))),getA)
-
-    # pos
-    getA <- cbind(c(0:k2), getA)
-
-    # select frame
-    getA <- getA[c(c(k1+1):c(k2+1)),]
-
-
-    # set names
-    colnames(getA) <- c("positions","availability")
-
-    parallel::stopCluster(cl)
-
-  }
-
-  ##################### output file
+  getA <- .frame_table(.measure_path(x, k2, names(x$init), f), k1, k2, "availability")
 
   if (!is.null(output_file))
     utils::write.table(getA, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-  ##################### Display figure plot  :
-
-  if(isTRUE(plot)){
-
-  fig <- ggplot2::ggplot(data.frame(getA), aes(positions,availability)) +
-  geom_path() +
-  theme_bw() + geom_point() +
-    scale_y_continuous(name= "Availability") +
-    scale_x_continuous(name= "Position",breaks = if(k2<=20){seq(from=0,to=k2,
-    by=1)}
-                       else if(k2>20 & k2<=100){seq(from=0,to=k2, by=10)}
-                       else if(k2>100 & k2<=1000){seq(from=0,to=k2, by=100)}
-                       else if(k2>1000 & k2<=10000){seq(from=0,to=k2, by=1000)}
-                       else if(k2>10000 & k2<=100000){seq(from=0,to=k2,
-                        by=10000)}
-                       else{seq(from=0,to=k2, by=100000)})
-
-  }
-
+  if(isTRUE(plot)) fig <- .plot_measure(getA, "Availability", k2)
 
   return(list(getA,if(isTRUE(plot)){fig}))
 }
-
 
 #' Reliability function
 #'
@@ -390,12 +196,11 @@ availability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, nc
 #' @param upstates Character vector of the subspace working states among the state space vector such that upstates < s
 #' @param output_file (Optional) A file containing matrix of reliability probabilities (e.g, "C:/.../REL.txt")
 #' @param plot \code{FALSE} (default); \code{TRUE} (display a figure plot of reliability probabilities by position)
-#' @param ncpu Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.
+#' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
 #' @return A vector of length k + 1 giving the values of the reliability for the period \eqn{[0 \ldots k]}
-#' @import doParallel ggplot2
-#' @importFrom parallelly availableCores
+#' @import ggplot2
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -412,154 +217,21 @@ availability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, nc
 
 reliability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, ncpu=2) {
 
-  if (!(.is_valid_integer(k1) | .is_valid_integer(k1) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
+  if (missing(k2)) stop("<End> not specified.")
+  if (is.null(k1)) k1 <- 0L
+  .check_frame(x, k1, k2)
 
-  if (missing(k2)) {
-    stop("<End> not specified.")
-  }
-
-  # if ncpu is -1, we use all available cores
-  if(ncpu==-1){
-    ncpu = parallelly::availableCores()
-  }
-
-  order <- x$order
-  mod.length <- x$length
-  states <- x$states
-
-  getR <- matrix(NA, nrow=k2, ncol=1)
-
-  # default value of k1
-  if(is.null(k1)){k1 <- 0L}
-
-
-  if(k1>=k2){stop("k1 must be stricly inferior to k2")}
-
-  if(order==0L){stop("Reliability is not relevant for DMM of order 0")}
-
-  if(order==1L){
-
-    # upstates index of subspace of working states
-
-    working.states <- states[states %in% unlist(strsplit(upstates, split=""))]
-    init.law_u <- x$init.estim[names(x$init.estim) %in% working.states]
-
-    # warning : pos=0 added further in the code. (k2-1)^th list of matrix corresponds to pos=k2
-    Pit <- lapply(c(1:k2),getTransitionMatrix, x=x)
-    Pit_uu <- lapply(Pit, function(x) {x[working.states,working.states]})
-
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit_uu[c(1:i)])
-
-    }
-
-      list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(working.states)^2))), matrix,nrow=length(working.states), ncol=length(working.states))
-      names(list.prod.mat) <- NULL
-
-      for(m in seq_along(seq(from=1,to=k2, by=1))){
-        getR[m,] <- init.law_u %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(diag(diag(length(working.states))))
-      }
-      # add start of the reliability function and pos=0 (printed index= 1)
-      getR <- rbind(1,init.law_u %*%  matrix(rep(1,length(upstates))),getR)
-      #remove k2^th pos after adding start of function and  pos=0
-      getR <- getR[-c(k2+2),]
-
-
-    # pos
-    getR <- cbind(c(0:k2), getR)
-    # select frame
-    getR <- getR[c(c(k1+1):c(k2+1)),]
-
-    # set names
-    colnames(getR) <- c("positions","reliability")
-
-    parallel::stopCluster(cl)
-  }
-
-  ##  k^th order
-
-  if(order > 1L){
-
-    grep.multpat <- Vectorize(grep, vectorize.args = "pattern")
-
-    working.states <- names(x$init.estim)[!(names(x$init.estim) %in% unique(c(grep.multpat(x$states[!(x$states %in% x$states[x$states %in% unlist(strsplit(upstates, split=""))])], names(x$init.estim),value=TRUE))))]
-
-    init.law_u <- x$init.estim[working.states]
-    Pit <- list()
-    for(i in 1:k2){
-      Pit[[i]] <- .overlap_states(getTransitionMatrix(x,pos=i))
-    }
-
-    Pit_uu <- lapply(Pit, function(x) {x[working.states,working.states]})
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit_uu[c(1:i)])
-
-    }
-
-      list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(working.states)^2))), matrix,nrow=length(working.states), ncol=length(working.states))
-      names(list.prod.mat) <- NULL
-
-      for(m in seq_along(seq(from=1,to=k2, by=1))){
-        getR[m,] <- init.law_u %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(diag(diag(length(working.states))))
-      }
-      # add start of the reliability function and pos=0 (printed index= 1)
-      getR <- rbind(1,init.law_u %*%  matrix(rep(1,length(working.states))),getR)
-      #remove k2^th pos after adding start of function and pos=0
-      getR <- getR[-c(k2+2),]
-
-    # pos
-    getR <- cbind(c(0:k2), getR)
-    # select frame
-    getR <- getR[c(c(k1+1):c(k2+1)),]
-
-
-    # set names
-    colnames(getR) <- c("positions","reliability")
-
-
-    parallel::stopCluster(cl)
-
-  }
-
-
-  ##################### output file
+  # R(t) = P(all the states up to X_{t+k-1} are in U)
+  U <- .upstates(x, upstates)
+  getR <- .frame_table(.measure_path(x, k2, .words_in(x, U)), k1, k2, "reliability")
 
   if (!is.null(output_file))
     utils::write.table(getR, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-  ##################### Display figure plot
-
-  if(isTRUE(plot)){
-
-    fig <- ggplot2::ggplot(data.frame(getR), aes(positions,reliability)) + geom_path() +
-    theme_bw() + geom_point() +
-    scale_y_continuous(name= "Reliability") +
-    scale_x_continuous(name= "Position",breaks = if(k2<=20){
-    seq(from=0,to=k2, by=1)}
-                         else if(k2>20 & k2<=100){seq(from=0,to=k2, by=10)}
-                         else if(k2>100 & k2<=1000){seq(from=0,to=k2, by=100)}
-                         else if(k2>1000 & k2<=10000){seq(from=0,to=k2, by=1000)}
-                         else if(k2>10000 & k2<=100000){seq(from=0,to=k2,
-                         by=10000)}
-                         else{seq(from=0,to=k2, by=100000)})
-  }
-
+  if(isTRUE(plot)) fig <- .plot_measure(getR, "Reliability", k2)
 
   return(list(getR,if(isTRUE(plot)){fig}))
 }
-
-
-
 
 #' Maintainability function
 #'
@@ -577,12 +249,11 @@ reliability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, ncp
 #' @param upstates Character vector of the subspace working states among the state space vector such that upstates < s
 #' @param output_file (Optional) A file containing matrix of maintainability probabilities (e.g, "C:/.../MAIN.txt")
 #' @param plot \code{FALSE} (default); \code{TRUE} (display a figure plot of maintainability probabilities by position)
-#' @param ncpu Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.
+#' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
 #' @return A vector of length k + 1 giving the values of the maintainability for the period \eqn{[0 \ldots k]}
-#' @import doParallel ggplot2
-#' @importFrom parallelly availableCores
+#' @import ggplot2
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -601,151 +272,21 @@ reliability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, ncp
 
 maintainability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE, ncpu=2) {
 
-  if (!(.is_valid_integer(k1) | .is_valid_integer(k1) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
+  if (missing(k2)) stop("<End> not specified.")
+  .check_frame(x, k1, k2)
 
-  if (missing(k2)) {
-    stop("<End> not specified.")
-  }
-
-  # if ncpu is -1, we use all available cores
-  if(ncpu==-1){
-    ncpu = parallelly::availableCores()
-  }
-
-  order <- x$order
-  mod.length <- x$length
-  states <- x$states
-
-  getM <- matrix(NA, nrow=k2, ncol=1)
-
-  # default value of k1
-  if(is.null(k1)){k1 <- 0L}
-
-  if(k1>=k2){stop("k1 must be stricly inferior to k2")}
-
-  if(order==0L){stop("Maintainability is not relevant for DMM of order 0")}
-
-  if(order==1L){
-
-    # upstates index of subspace of working states
-
-    `%nin%` <- Negate(`%in%`)
-    working.states <- states[states %in% unlist(strsplit(upstates, split=""))]
-    failure.states <- subset(states, subset=states%nin% working.states)
-    init.law_d <- x$init.estim[failure.states]
-
-    Pit <- lapply(c(1:k2),getTransitionMatrix, x=x)
-    Pit_dd <- lapply(Pit, function(x) {x[ failure.states, failure.states]})
-
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit_dd[c(1:i)])
-
-    }
-
-
-    list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(failure.states)^2))), matrix,nrow=length(failure.states), ncol=length(failure.states))
-    names(list.prod.mat) <- NULL
-
-    for(m in seq_along(seq(from=1,to=k2, by=1))){
-      getM[m,] <- 1-init.law_d %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(diag(diag(length(failure.states))))
-    }
-    # add start of the maintainability function and pos=0 (printed index= 1)
-    getM <- rbind(0,1-init.law_d %*%  matrix(rep(1,length(failure.states))),getM)
-    #remove k2^th pos after adding start of function and pos=0
-    getM <- getM[-c(k2+2),]
-
-    # pos
-    getM <- cbind(c(0:k2), getM)
-    # select frame
-    getM <- getM[c(c(k1+1):c(k2+1)),]
-
-
-    # set names
-    colnames(getM) <- c("positions","maintainability")
-
-    parallel::stopCluster(cl)
-  }
-
-  # kth order
-
-  if(order>1L){
-
-    grep.multpat <- Vectorize(grep, vectorize.args = "pattern")
-    working.states <- names(x$init.estim)[!(names(x$init.estim) %in% unique(c(grep.multpat(x$states[!(x$states %in% x$states[x$states %in% unlist(strsplit(upstates, split=""))])], names(x$init.estim),value=TRUE))))]
-
-    `%nin%` <- Negate(`%in%`)
-    failure.states <- subset(names(x$init.estim), subset=names(x$init.estim)%nin% working.states)
-    init.law_d <- x$init.estim[failure.states]
-
-    Pit <- list()
-    for(i in 1:k2){
-      Pit[[i]] <- .overlap_states(getTransitionMatrix(x,pos=i))
-    }
-
-    Pit_dd <- lapply(Pit, function(x) {x[failure.states,failure.states]})
-
-    cl <- parallel::makeCluster(ncpu, type = "PSOCK")
-    doParallel::registerDoParallel(cl)
-
-    output <- foreach(i=c(1:k2),.packages = c("doParallel"), .combine = "c") %dopar% {
-
-      prod.mat <-  Reduce(`%*%`, Pit_dd[c(1:i)])
-
-    }
-
-    list.prod.mat <- lapply(split(output, ceiling(seq_along(output)/c(length(failure.states)^2))), matrix,nrow=length(failure.states), ncol=length(failure.states))
-    names(list.prod.mat) <- NULL
-
-    for(m in seq_along(seq(from=1,to=k2, by=1))){
-      getM[m,] <- 1-init.law_d %*% list.prod.mat[[seq(from=1,to=k2, by=1)[m]]] %*% matrix(diag(diag(length(failure.states))))
-    }
-    # add start of the maintainability function and pos=0 (printed index= 1)
-    getM <- rbind(0,1-init.law_d %*%  matrix(rep(1,length(failure.states))),getM)
-    #remove k2^th pos after adding start of function and pos=0
-    getM <- getM[-c(k2+2),]
-
-    # pos
-    getM <- cbind(c(0:k2), getM)
-    # select frame
-    getM <- getM[c(c(k1+1):c(k2+1)),]
-
-    # set names
-    colnames(getM) <- c("positions","maintainability")
-
-    parallel::stopCluster(cl)
-
-  }
-
-
-  ##################### output file
+  # M(t) = 1 - P(all the states up to X_{t+k-1} are in D)
+  U <- .upstates(x, upstates)
+  D <- setdiff(x$states, U)
+  getM <- .frame_table(1 - .measure_path(x, k2, .words_in(x, D)), k1, k2, "maintainability")
 
   if (!is.null(output_file))
     utils::write.table(getM, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-  ##################### display figure plot
-
-  if(isTRUE(plot)){
-
-    fig <- ggplot2::ggplot(data.frame(getM), aes(positions,maintainability)) +
-      geom_path() +  theme_bw() + geom_point() +
-      scale_y_continuous(name= "Maintainability") +
-      scale_x_continuous(name= "Position",breaks = if(k2<=20){
-        seq(from=0,to=k2, by=1)}
-        else if(k2>20 & k2<=100){seq(from=0,to=k2, by=10)}
-        else if(k2>100 & k2<=1000){seq(from=0,to=k2, by=100)}
-        else if(k2>1000 & k2<=10000){seq(from=0,to=k2, by=1000)}
-        else if(k2>10000 & k2<=100000){seq(from=0,to=k2,by=10000)}
-        else{seq(from=0,to=k2, by=100000)})
-  }
+  if(isTRUE(plot)) fig <- .plot_measure(getM, "Maintainability", k2)
 
   return(list(getM,if(isTRUE(plot)){fig}))
 }
-
 
 #' Failure rates function
 #'
@@ -776,8 +317,7 @@ maintainability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE,
 #' @author Alexandre Seiller
 #'
 #' @return A vector of length k + 1 giving the values of the BMP (or RG) -failure rate for the period \eqn{[0 \ldots k]}
-#' @import doParallel ggplot2
-#' @importFrom parallelly availableCores
+#' @import ggplot2
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -795,107 +335,88 @@ maintainability <- function(x, k1=0L,k2, upstates, output_file=NULL, plot=FALSE,
 
 failureRate <- function(x, k1=0L,k2, upstates,failure.rate=c("BMP","RG"), output_file=NULL, plot=FALSE) {
 
-  if (!(.is_valid_integer(k1) | .is_valid_integer(k1) )){stop("<Start> and <end> positions of the frame must not have decimal parts")}
-
   if(is.null(failure.rate)){
     # BMP failure rate as default method
     failure.rate <- "BMP"
   }
+  failure.rate <- match.arg(failure.rate)
+  if (missing(k2)) stop("<End> not specified.")
+  .check_frame(x, k1, k2)
 
-  if (missing(k2)) {
-    stop("<End> not specified.")
-  }
+  # BMP: lambda(t) = 1 - R(t)/R(t-1), RG: r(t) = -log(R(t)/R(t-1)), with R(-1) = 1
+  R <- reliability(x, k1 = 0L, k2 = k2, upstates = upstates)[[1]][, 2]
+  Rprev <- c(1, R[-length(R)])
+  ratio <- ifelse(Rprev > 0, R / Rprev, 0)
+  values <- if (failure.rate == "BMP") 1 - ratio else -log(ratio)
 
-
-  order <- x$order
-  mod.length <- x$length
-  states <- x$states
-
-  # default value of k1
-  if(is.null(k1)){k1 <- 0L}
-
-  if(k1>=k2){stop("k1 must be stricly inferior to k2")}
-
-  if(order==0L){stop("Failure rates are not relevant for DMM of order 0")}
-
-  getR <- matrix(NA, nrow=k2, ncol=1)
-
-  getR <- reliability(x,k1=1, k2=k2+1,upstates=upstates)
-  getFR <- matrix(NA, nrow=k2, ncol=1)
-
-  # BMP failure-rate
-
-  if(failure.rate=="BMP"){
-
-    for (i in c(1:k2)){
-      getFR[i,] <- 1- as.vector(getR[[1]][i+1,2])/as.vector(getR[[1]][i,2])
-      # otherwise
-      if(isTRUE(getFR[i,]==0L)){
-        getFR[i,] <- 0L
-      }
-
-    }
-
-    # add pos=0
-    getFR <- rbind(0,getFR)
-    getFR <- cbind(c(0:k2), getFR)
-
-    # select frame
-    getFR <- getFR[c(c(k1+1):c(k2+1)),]
-
-    # set names
-    colnames(getFR) <- c("positions",failure.rate)
-
-  }
-
-  # RG failure-rate
-
-  if(failure.rate=="RG"){
-
-    for (i in c(1:k2)){
-        getFR[i,] <- -log(as.vector(getR[[1]][i+1,2])/as.vector(getR[[1]][i,2]))
-        # otherwise
-        if(isTRUE(getFR[i,]==0L)){
-          getFR[i,] <- -log(as.vector(getR[[1]][1,2]))
-        }
-    }
-    # add pos=0
-    getFR <- rbind(0,getFR)
-    getFR <- cbind(c(0:k2), getFR)
-
-    # select frame
-    getFR <- getFR[c(c(k1+1):c(k2+1)),]
-
-    # set names
-    colnames(getFR) <- c("positions",failure.rate)
-
-  }
-
-
-
-
-  ##################### output file
+  getFR <- .frame_table(values, k1, k2, failure.rate)
 
   if (!is.null(output_file))
     utils::write.table(getFR, file=output_file, row.names=FALSE, col.names=TRUE,sep = "\t")
 
-  ##################### Display figure plot
-
-  if(isTRUE(plot)){
-
-  fig <-ggplot2::ggplot(data.frame(getFR), aes(positions,getFR[,2])) +
-  geom_path() +   theme_bw() + geom_point() +
-  scale_y_continuous(name= paste0(failure.rate,"-failure rate")) +
-  scale_x_continuous(name= "Position",breaks = if(k2<=20){
-  seq(from=0,to=k2, by=1)}
-                       else if(k2>20 & k2<=100){seq(from=0,to=k2, by=10)}
-                       else if(k2>100 & k2<=1000){seq(from=0,to=k2, by=100)}
-                       else if(k2>1000 & k2<=10000){seq(from=0,to=k2, by=1000)}
-                       else if(k2>10000 & k2<=100000){seq(from=0,to=k2,
-                       by=10000)}
-                       else{seq(from=0,to=k2, by=100000)})
-  }
+  if(isTRUE(plot)) fig <- .plot_measure(getFR, paste(failure.rate, "failure rate"), k2)
 
   return(list(getFR,if(isTRUE(plot)){fig}))
 }
 
+# upstates given as a vector of states or as a string of states ("ac")
+.upstates <- function(x, upstates) {
+  up <- unlist(strsplit(upstates, split = ""))
+  if (!all(up %in% x$states)) stop("'upstates' must be states of the model")
+  if (length(setdiff(x$states, up)) == 0L) stop("'upstates' must not contain all the states")
+  x$states[x$states %in% up]
+}
+
+# words of length k (rows of the transition matrices) made only of states of U
+.words_in <- function(x, U) {
+  words <- names(x$init)
+  s <- length(x$states)
+  k <- x$order
+  digits <- matrix(vapply(seq_len(k), function(j) ((seq_len(s^k) - 1L) %/% s^(k - j)) %% s + 1L,
+                          numeric(s^k)), ncol = k)
+  words[apply(digits, 1L, function(d) all(x$states[d] %in% U))]
+}
+
+# Checks shared by availability, reliability, maintainability and failureRate
+.check_frame <- function(x, k1, k2) {
+  if(isFALSE(inherits(x, "dmm"))){stop("'x' parameter must be of class 'dmm'")}
+  if (!(.is_count(k1) && .is_count(k2))) stop("<Start> and <end> positions of the frame must be non-negative integers")
+  if (k1 >= k2) stop("k1 must be stricly inferior to k2")
+  if (x$order == 0L) stop("This measure is not relevant for DMM of order 0")
+  if (k2 + x$order - 1L > x$length) stop("k2 + order - 1 must not exceed the model length")
+}
+
+# Values at steps 0..k2 of v_0 = init[W], v_t = v_{t-1} P_t[W, W], where P_t is
+# the transition matrix on the words of length k that generates X_{t+k-1}.
+# Returns sum(v_t), or sum(v_t * f) when f is given.
+.measure_path <- function(x, k2, W, f = NULL) {
+  rows <- names(x$init)
+  shift <- .shift_index(length(x$states), x$order)
+  v <- x$init[W]
+  val <- function(v) if (is.null(f)) sum(v) else sum(v * f)
+  out <- numeric(k2 + 1L)
+  out[1L] <- val(v)
+  t <- 0L
+  .for_positions(x, seq_len(k2) + x$order - 1L, function(P, p) {
+    t <<- t + 1L
+    Q <- .word_matrix(matrix(P, length(rows)), shift, rows)
+    v <<- as.vector(v %*% Q[W, W, drop = FALSE])
+    out[t + 1L] <<- val(v)
+  })
+  out
+}
+
+.plot_measure <- function(tab, name, k2) {
+  tab <- data.frame(positions = tab[, 1], value = tab[, 2])
+  ggplot2::ggplot(tab, aes(positions, value)) +
+    geom_path() + theme_bw() + geom_point() +
+    scale_y_continuous(name = name) +
+    scale_x_continuous(name = "Position", breaks = if (k2 <= 20) {seq(0, k2, by = 1)}
+                       else {seq(0, k2, by = 10^floor(log10(k2)))})
+}
+
+.frame_table <- function(values, k1, k2, name) {
+  tab <- cbind(0:k2, values)[(k1 + 1L):(k2 + 1L), , drop = FALSE]
+  colnames(tab) <- c("positions", name)
+  tab
+}

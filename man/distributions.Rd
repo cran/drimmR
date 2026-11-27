@@ -8,7 +8,7 @@ distributions(
   x,
   start = 1,
   end = NULL,
-  step = NULL,
+  step = 1,
   output_file = NULL,
   plot = FALSE,
   ncpu = 2
@@ -21,13 +21,13 @@ distributions(
 
 \item{end}{End position :  a positive integer giving the end position along the sequence until which the distributions of the DMM should be computed}
 
-\item{step}{A step (integer)}
+\item{step}{Default=1. A step (integer)}
 
 \item{output_file}{(Optional) A file containing matrix of distributions (e.g, "C:/.../DIST.txt")}
 
 \item{plot}{\code{FALSE} (default); \code{TRUE} (display a figure plot of distribution probabilities by position)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A matrix with positions and distributions of states

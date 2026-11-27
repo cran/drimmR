@@ -11,7 +11,7 @@ loglik(x, sequences, ncpu = 2)
 
 \item{sequences}{A vector of character or list of vectors representing the sequences for which the}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.
 log-likelihood of the model must be computed.}
 }
 \value{

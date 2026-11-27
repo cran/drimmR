@@ -68,7 +68,11 @@ res[2]
 data(lambda, package = "drimmR")
 dmm <- fitdmm(lambda, 1, 1, c('a','c','g','t'), init.estim = "freq")
 # simulate a sequence of length 20 000 from dmm
-simulate(dmm, tempfile("drimmR"), 20000)
+sim <- simulate(dmm, output_file = tempfile("drimmR"), model_size = 20000, seed = 1)
+head(sim, 30)
+# frequencies of the states in the first and in the last 2 000 positions
+table(sim[1:2000]) / 2000
+table(sim[18001:20000]) / 2000
 
 ## -----------------------------------------------------------------------------
 data(lambda, package = "drimmR")

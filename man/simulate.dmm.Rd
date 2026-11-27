@@ -4,27 +4,47 @@
 \alias{simulate.dmm}
 \title{Simulate a sequence under a drifting Markov model}
 \usage{
-\method{simulate}{dmm}(x, output_file = NULL, model_size = NULL, ncpu = 2)
+\method{simulate}{dmm}(
+  object,
+  nsim = 1,
+  seed = NULL,
+  output_file = NULL,
+  model_size = NULL,
+  ...
+)
 }
 \arguments{
-\item{x}{An object of class \code{dmm}}
+\item{object}{An object of class \code{dmm}}
 
-\item{output_file}{(Optional) File containing the simulated sequence (e.g, "C:/.../SIM.txt")}
+\item{nsim}{Default=1. Number of sequences to simulate}
 
-\item{model_size}{Size of the model}
+\item{seed}{(Optional) Seed of the random number generator (passed to \code{\link[base]{set.seed}})}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{output_file}{(Optional) File containing the simulated sequence(s) in FASTA format (e.g, "C:/.../SIM.txt")}
+
+\item{model_size}{Default=\code{object$length}. Length of the simulated sequence(s), at most \code{object$length + 1}}
+
+\item{...}{Not used}
 }
 \value{
-the vector of simulated sequence
+The vector of the simulated sequence, or a list of \code{nsim} vectors if \code{nsim > 1}
 }
 \description{
-Simulate a sequence under a k-th order DMM.
+Simulate one or several sequences under a k-th order DMM
+  (method of \code{\link[stats]{simulate}}).
+}
+\details{
+The \code{order} first states are drawn according to the initial law \code{object$init};
+  then each state is drawn conditionally on the \code{order} previous states.
+
+  The former call \code{simulate(x, output_file, model_size)}, with positional arguments, still works
+  but is deprecated: name the arguments \code{output_file} and \code{model_size}.
 }
 \examples{
 data(lambda, package = "drimmR")
 dmm <- fitdmm(lambda, 1, 1, c('a','c','g','t'), init.estim = "freq", fit.method="sum")
-simulate(dmm, model_size=100)
+simulate(dmm, model_size = 100, seed = 1)
+simulate(dmm, nsim = 2, model_size = 50)
 }
 \references{
 \insertRef{BaVe2018}{drimmR}

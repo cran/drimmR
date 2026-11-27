@@ -10,7 +10,7 @@ fitdmm(
   degree,
   states,
   init.estim = c("mle", "freq", "prod", "stationary", "unif"),
-  fit.method = c("sum"),
+  fit.method = c("sum", "mean"),
   ncpu = 2
 )
 }
@@ -21,7 +21,8 @@ fitdmm(
 
 \item{degree}{Degree of the polynomials (e.g., linear drifting if \code{degree}=1, etc.)}
 
-\item{states}{Vector of states space of length s > 1}
+\item{states}{Vector of states space of length s > 1. The states are sorted in alphabetical order
+in the returned object (the rows and columns of the transition matrices follow this order).}
 
 \item{init.estim}{Default="mle". Method used to estimate the initial law.
 If \code{init.estim} = "mle", then the classical Maximum Likelihood Estimator
@@ -35,11 +36,12 @@ matrices of each letter. If \code{init.estim} = "unif",
 then, \code{init.estim} of each letter is estimated by using \eqn{\frac{1}{s}}. Or
 `init.estim`= customisable vector of length \eqn{|E|^k}. See Details for the formulas.}
 
-\item{fit.method}{If \code{sequences} is a list of several character vectors of the same length,
-the usual LSE over the sample paths is proposed when \code{fit.method}="sum" (a list of a single character vector
-is its special case).}
+\item{fit.method}{Default="sum". If \code{sequences} is a list of several character vectors,
+\code{fit.method}="sum" gives the usual LSE over all the sample paths (a list of a single character
+vector is its special case) and \code{fit.method}="mean" gives the mean of the estimators
+computed on each sequence.}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the estimation is sequential.}
 }
 \value{
 An object of class \code{dmm}

@@ -11,7 +11,8 @@ lengthWord_probabilities(m, sequence, pos, x, output_file = NULL, plot = FALSE)
 
 \item{sequence}{A vector of characters}
 
-\item{pos}{A vector of integer positions}
+\item{pos}{A vector of two indices of \code{sequence} (start and end): the word beginning at
+\code{sequence[i]} = \eqn{X_{i-1}} is studied at position \eqn{i-1} of the model}
 
 \item{x}{An object of class \code{dmm}}
 

@@ -8,7 +8,7 @@ stationary_distributions(
   x,
   start = 1,
   end = NULL,
-  step = NULL,
+  step = 1,
   output_file = NULL,
   plot = FALSE
 )
@@ -20,7 +20,7 @@ stationary_distributions(
 
 \item{end}{End position : a positive integer giving the end position along the sequence until which the stationary laws of the DMM should be computed}
 
-\item{step}{A step (integer)}
+\item{step}{Default=1. A step (integer)}
 
 \item{output_file}{(Optional) A file containing matrix of stationary laws (e.g, "C:/.../SL.txt")}
 

@@ -11,7 +11,7 @@ aic(x, sequences, ncpu = 2)
 
 \item{sequences}{A vector of characters or a list of vector of characters representing the sequences for which the AIC will be computed based on \code{x}.}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A list of AIC (numeric)

@@ -9,7 +9,9 @@ word_probability(word, pos, x, output_file = NULL, internal = FALSE, ncpu = 2)
 \arguments{
 \item{word}{A subsequence (string of characters)}
 
-\item{pos}{A position (numeric)}
+\item{pos}{A position (numeric): the word starts at \eqn{X_{pos}}, the first \eqn{k} states being
+drawn from the stationary law of \eqn{\Pi_{\frac{pos}{n}}} and the next ones with the transition matrices
+at their positions}
 
 \item{x}{An object of class \code{dmm}}
 
@@ -17,7 +19,7 @@ word_probability(word, pos, x, output_file = NULL, internal = FALSE, ncpu = 2)
 
 \item{internal}{\code{FALSE} (default) ; \code{TRUE} (for internal use of word applications)}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
 A numeric, probability of \code{word}

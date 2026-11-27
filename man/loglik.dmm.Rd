@@ -11,13 +11,18 @@
 
 \item{sequences}{A character vector or a list of character vectors representing the sequence}
 
-\item{ncpu}{Default=2. Represents the number of cores used to parallelized computation. If ncpu=-1, then it uses all available cores.}
+\item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
 \value{
-A list of log-likelihood (numeric)
+A list of log-likelihood (numeric), one for each sequence
 }
 \description{
 Evaluate the log-likelihood of a drifting Markov Model
+}
+\details{
+The log-likelihood of a sequence \eqn{X_0, \ldots, X_{L-1}} is
+  \eqn{\log \mu(X_0 \ldots X_{k-1}) + \sum_{t=k}^{L-1} \log \Pi_{\frac{t}{n}}(X_{t-k} \ldots X_{t-1}, X_t)},
+  where \eqn{\mu} is the initial law \code{x$init}.
 }
 \examples{
 data(lambda, package = "drimmR")

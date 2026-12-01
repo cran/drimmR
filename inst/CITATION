@@ -1,0 +1,49 @@
+citHeader("To cite the package drimmR in publications, please use the package and the",
+          "article(s) describing the methods you use:")
+
+bibentry(
+  bibtype = "Manual",
+  title = "{drimmR}: Estimation, Simulation and Reliability of Drifting {M}arkov Models",
+  author = c(person("Nicolas", "Vergne"), person("Corentin", "Lothodé"),
+             person("Alexandre", "Seiller"), person(c("Vlad", "Stefan"), "Barbu"),
+             person("Geoffray", "Brelurut"), person("Georges", "Sadaka")),
+  year = "2026",
+  note = paste("R package version", meta$Version),
+  doi = "10.32614/CRAN.package.drimmR",
+  url = "https://CRAN.R-project.org/package=drimmR",
+  textVersion = paste0(
+    "Vergne N, Lothodé C, Seiller A, Barbu VS, Brelurut G, Sadaka G (2026). ",
+    "drimmR: Estimation, Simulation and Reliability of Drifting Markov Models. ",
+    "R package version ", meta$Version, ". doi:10.32614/CRAN.package.drimmR")
+)
+
+bibentry(
+  bibtype = "Article",
+  title = "Drifting {M}arkov Models with Polynomial Drift and Applications to {DNA} Sequences",
+  author = person("Nicolas", "Vergne"),
+  journal = "Statistical Applications in Genetics and Molecular Biology",
+  year = "2008",
+  volume = "7",
+  number = "1",
+  doi = "10.2202/1544-6115.1326",
+  textVersion = paste0(
+    "Vergne N (2008). Drifting Markov models with polynomial drift and applications to ",
+    "DNA sequences. Statistical Applications in Genetics and Molecular Biology, 7(1). ",
+    "doi:10.2202/1544-6115.1326")
+)
+
+bibentry(
+  bibtype = "Article",
+  title = "Reliability and Survival Analysis for Drifting {M}arkov Models: Modeling and Estimation",
+  author = c(person(c("Vlad", "Stefan"), "Barbu"), person("Nicolas", "Vergne")),
+  journal = "Methodology and Computing in Applied Probability",
+  year = "2019",
+  volume = "21",
+  number = "4",
+  pages = "1407--1429",
+  doi = "10.1007/s11009-018-9682-8",
+  textVersion = paste0(
+    "Barbu VS, Vergne N (2019). Reliability and survival analysis for drifting Markov ",
+    "models: modeling and estimation. Methodology and Computing in Applied Probability, ",
+    "21(4), 1407-1429. doi:10.1007/s11009-018-9682-8")
+)

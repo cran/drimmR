@@ -17,6 +17,8 @@ under a given model are also considered.
 Useful links:
 \itemize{
   \item \url{https://plmlab.math.cnrs.fr/lmrs/statistique/drimmR}
+  \item \url{https://github.com/nicolasv-dev/drimmR}
+  \item Report bugs at \url{https://github.com/nicolasv-dev/drimmR/issues}
 }
 
 }

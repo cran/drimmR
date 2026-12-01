@@ -22,7 +22,8 @@
 
 \item{output_file}{(Optional) File containing the simulated sequence(s) in FASTA format (e.g, "C:/.../SIM.txt")}
 
-\item{model_size}{Default=\code{object$length}. Length of the simulated sequence(s), at most \code{object$length + 1}}
+\item{model_size}{Default=\code{object$length + 1}. Length of the simulated sequence(s), that is the
+number of states \eqn{X_0, \ldots, X_n} of a complete sequence; at most \code{object$length + 1}}
 
 \item{...}{Not used}
 }

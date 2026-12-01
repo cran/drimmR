@@ -87,8 +87,8 @@ we present deals with different problems:
 
 We would like to mention that a web interface called `WebDRIMM` has been
 also developed [cf. **@web2018**] for simulating and estimating drifting
-Markov models, as well as associated reliability indicators; it is
-available at `http://bioinfo.univ-rouen.fr/WebDRIMM`\
+Markov models, as well as associated reliability indicators; its source
+code is available at <https://github.com/nicolasv-dev/webdrimm>.\
 The paper is organized as follows. Section
 [2](#section_DMM){reference-type="ref" reference="section_DMM"}
 describes the drifting Markov models used in this package, present
@@ -300,6 +300,7 @@ sections.
 | Task | Functions | Output |
 |:-----|:----------|:-------|
 | Create a model | `fitdmm()`, `dmm()` | an object of class `dmm` |
+| Display a model | `print()`, `summary()`, `plot()` | characteristics, stationary laws, goodness of fit, curves of the transition probabilities |
 | Goodness of fit | `loglik()`, `aic()`, `bic()` | log-likelihood, AIC, BIC of sequences |
 | Transition matrices and laws | `getTransitionMatrix()`, `getDistribution()`, `getStationaryLaw()`, `distributions()`, `stationary_distributions()` | matrix at a position; distributions and stationary laws at one or all positions |
 | Words | `word_probability()`, `word_probabilities()`, `words_probabilities()`, `lengthWord_probabilities()` | probabilities of appearance of words along the sequence |
@@ -346,6 +347,18 @@ data(lambda, package = "drimmR")
 states <- c("a","c","g","t")
 dmm <- fitdmm(lambda, 1, 1, states, init.estim="freq", fit.method="sum")
 dmm
+```
+
+Printing a model shows its characteristics and its points of support. The
+method `summary` adds the stationary laws of the states at the beginning, in
+the middle and at the end of the sequence and, when sequences are given, their
+log-likelihood, AIC and BIC. The method `plot` draws the transition
+probabilities along the sequence (one panel per context), or the stationary
+laws with `what = "stationary"`.
+
+```{r, fig.width = 7, fig.height = 6, out.width = "90%"}
+summary(dmm, lambda)
+plot(dmm)
 ```
 
 ### Estimation of corresponding model characteristics {#subsection_pack_charact}

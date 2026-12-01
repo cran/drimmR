@@ -83,7 +83,8 @@
 #'   estimated by using the stationary law of the point of support transition
 #'   matrices of each letter. If \code{init.estim} = "unif",
 #'   then, \code{init.estim} of each letter is estimated by using \eqn{\frac{1}{s}}. Or
-#'   `init.estim`= customisable vector of length \eqn{|E|^k}. See Details for the formulas.
+#'   `init.estim`= customisable vector of length \eqn{|E|^k} (named, or in the order of the words of
+#'   length k built from `states` as given). See Details for the formulas.
 #' @param fit.method Default="sum". If \code{sequences} is a list of several character vectors,
 #'   \code{fit.method}="sum" gives the usual LSE over all the sample paths (a list of a single character
 #'   vector is its special case) and \code{fit.method}="mean" gives the mean of the estimators
@@ -136,6 +137,7 @@ fitdmm <- function(sequences, order, degree, states,  init.estim = c("mle", "fre
 
   # the rows and columns of the transition matrices follow the alphabetical
   # order of the states (the estimation below relies on it)
+  user.states <- states
   states <- sort(states)
 
   if (!all(unlist(sequences) %in% states))
@@ -290,6 +292,8 @@ fitdmm <- function(sequences, order, degree, states,  init.estim = c("mle", "fre
     if (!(all(init.estim >= 0) && all(init.estim <= 1))) {stop("Probabilities in 'init.estim' must be between [0, 1]")}
     if (abs(sum(init.estim) - 1) > sqrt(.Machine$double.eps)){ stop("The sum of 'init.estim' is not equal to one")}
       init <- init.estim
+      # without names, the law follows the words built from the user's order of the states
+      if (order > 0L && is.null(names(init))) names(init) <- .get_mers(order, user.states)
   }
 
   # initial law as a named vector, in the same order as the rows of the matrices
@@ -336,15 +340,16 @@ fitdmm <- function(sequences, order, degree, states,  init.estim = c("mle", "fre
 #' \eqn{\Pi_{\frac{t}{n}} = ( 1 - \frac{t}{n}) \Pi_0 + \frac{t}{n} \Pi_1}.
 #'
 #' Each matrix of `matrices` has \eqn{s^k} rows (one for each word of length \eqn{k}) and
-#' \eqn{s} columns (one for each state). If the matrices have no row names, the rows are taken in
-#' the alphabetical order of the words of length \eqn{k} (as in \link[drimmR]{fitdmm}); otherwise the
-#' rows are reordered according to their names. The columns are in the order of `states` (or
-#' reordered according to their names). In the returned object, the states are sorted in alphabetical
-#' order, as in \link[drimmR]{fitdmm}.
+#' \eqn{s} columns (one for each state). Without names, the columns are in the order of `states`
+#' and the rows are the words of length \eqn{k} built from `states` in this order (for
+#' \code{states = c("u", "d")} and \eqn{k = 2}: uu, ud, du, dd); with names, they are reordered
+#' according to their names. The same applies to `init`. In the returned object, the states are
+#' sorted in alphabetical order, as in \link[drimmR]{fitdmm}, and the rows of the matrices and the
+#' initial law are reordered accordingly.
 #'
 #' @param states Vector of states space of length s > 1
 #' @param init Initial law of the \eqn{k} first states: a numeric vector of length \eqn{s^k}
-#'   (named or in the alphabetical order of the words of length \eqn{k}), or "unif" for the uniform
+#'   (named, or in the order of the words of length \eqn{k} built from `states`), or "unif" for the uniform
 #'   law, or "stationary" for the stationary law of \eqn{\Pi_{\frac{k-1}{n}}}.
 #' @param matrices A list of \code{degree}+1 transition matrices of dimension \eqn{(s^k, s)}
 #'   (the points of support \eqn{\Pi_0, \ldots, \Pi_1})
@@ -451,11 +456,12 @@ dmm <- function(states, init, matrices, order, degree = length(matrices) - 1, le
       stop(paste0("The column names of 'matrices[[", i, "]]' must be the states"))
     mat <- mat[, states, drop = FALSE]
     if (order > 0L) {
-      if (!is.null(rownames(mat))) {
-        if (!setequal(rownames(mat), rows))
-          stop(paste0("The row names of 'matrices[[", i, "]]' must be the words of length order"))
-        mat <- mat[rows, , drop = FALSE]
-      }
+      # without row names, the rows follow the order of the words of length order
+      # built from the states in the order given by the user (as the columns)
+      if (is.null(rownames(mat))) rownames(mat) <- .get_mers(order, user.states)
+      if (!setequal(rownames(mat), rows))
+        stop(paste0("The row names of 'matrices[[", i, "]]' must be the words of length order"))
+      mat <- mat[rows, , drop = FALSE]
       rownames(mat) <- rows
       colnames(mat) <- states
     } else {
@@ -491,11 +497,11 @@ dmm <- function(states, init, matrices, order, degree = length(matrices) - 1, le
       stop("Probabilities in 'init' must be between [0, 1]")
     if (abs(sum(init) - 1) > sqrt(.Machine$double.eps))
       stop("The sum of 'init' is not equal to one")
-    if (!is.null(names(init))) {
-      if (!setequal(names(init), rows))
-        stop("The names of 'init' must be the words of length order")
-      init <- init[rows]
-    }
+    # without names, init follows the order of the words built from the user's states
+    if (is.null(names(init))) names(init) <- .get_mers(order, user.states)
+    if (!setequal(names(init), rows))
+      stop("The names of 'init' must be the words of length order")
+    init <- init[rows]
     names(init) <- rows
   }
 
@@ -568,11 +574,14 @@ getTransitionMatrix.dmm <- function(x, pos) {
 #' @param x An object of class \code{dmm}
 #' @param pos A positive integer giving the position along the sequence on which the stationary law of the DMM should be computed
 #' @param all.pos `FALSE` (default, evaluation at position index) ; `TRUE` (evaluation for all position indices)
-#' @param internal `FALSE` (default) ; `TRUE` (for internal use of th initial law of \link[drimmR]{fitdmm} and word applications)
+#' @param internal `FALSE` (default). For internal use only (the value \code{TRUE} may change without
+#'   notice): returns the stationary law of the words of length \code{order} instead of that of the states
 #' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 
-#' @return A vector or matrix of stationary law probabilities
+#' @return With \code{all.pos = FALSE}, the stationary law at position \code{pos}; with
+#'   \code{all.pos = TRUE}, a matrix giving the stationary law of the states at each position
+#'   from 0 to n (for order 0, the law of the state at each position)
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -591,12 +600,15 @@ getStationaryLaw.dmm <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2){
 
   seq.from <- Vectorize(seq.default, vectorize.args = c("from"))
 
-  # Treating order 0
-  if (x$order == 0L)
+  # Treating order 0: the law of the next state does not depend on the past
+  if (x$order == 0L) {
+    if (isTRUE(all.pos)) {
+      res <- matrix(.transition_array(x, 0:x$length)[, 1, ], ncol = length(x$states),
+                    dimnames = list(paste0("pos ", 0:x$length), x$states))
+      return(res)
+    }
     return(getTransitionMatrix(x, pos))
-
-
-
+  }
 
   if(isFALSE(all.pos)){
 
@@ -630,9 +642,9 @@ getStationaryLaw.dmm <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2){
   }
 
   if(isTRUE(all.pos)){
-    getStationaryLaw <- .stationary_laws(x, seq_len(x$length))
+    getStationaryLaw <- .stationary_laws(x, 0:x$length)
     colnames(getStationaryLaw) <- x$states
-    rownames(getStationaryLaw) <- paste0("pos ",c(1:x$length))
+    rownames(getStationaryLaw) <- paste0("pos ", 0:x$length)
   }
 
   return(getStationaryLaw)
@@ -651,7 +663,8 @@ getStationaryLaw.dmm <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2){
 #' @param x An object of class \code{dmm}
 #' @param pos A positive integer giving the position along the sequence on which the distribution of the DMM should be computed
 #' @param all.pos `FALSE` (default, evaluation at position index) ; `TRUE` (evaluation for all position indices)
-#' @param internal `FALSE` (default) ; `TRUE` (only the product of the transition matrices from position k to \code{pos}, without the initial law)
+#' @param internal `FALSE` (default). For internal use only (the value \code{TRUE} may change without
+#'   notice): returns only the product of the transition matrices from position k to \code{pos}
 #' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
@@ -853,7 +866,7 @@ aic.dmm <- function(x, sequences, ncpu=2) {
   if(isFALSE(inherits(x, "dmm"))){stop("'x' parameter must be of class 'dmm'")}
 
   sequences <- .check_sequences(sequences)
-  nb.param <- (x$degree+1) * (length(x$states)^x$order) * (length(x$states) - 1)
+  nb.param <- .nb_param(x)
   lapply(loglik(x, sequences), function(ll) -2 * ll + 2 * nb.param)
 }
 
@@ -883,7 +896,7 @@ bic.dmm <- function(x, sequences, ncpu=2) {
   if(isFALSE(inherits(x, "dmm"))){stop("'x' parameter must be of class 'dmm'")}
 
   sequences <- .check_sequences(sequences)
-  nb.param <- (x$degree+1) * (length(x$states)^x$order) * (length(x$states) - 1)
+  nb.param <- .nb_param(x)
   ll <- loglik(x, sequences)
   lapply(seq_along(sequences), function(h) -2 * ll[[h]] + nb.param * log(length(sequences[[h]])))
 }
@@ -898,7 +911,8 @@ bic.dmm <- function(x, sequences, ncpu=2) {
 #' @param nsim Default=1. Number of sequences to simulate
 #' @param seed (Optional) Seed of the random number generator (passed to \code{\link[base]{set.seed}})
 #' @param output_file (Optional) File containing the simulated sequence(s) in FASTA format (e.g, "C:/.../SIM.txt")
-#' @param model_size Default=\code{object$length}. Length of the simulated sequence(s), at most \code{object$length + 1}
+#' @param model_size Default=\code{object$length + 1}. Length of the simulated sequence(s), that is the
+#'   number of states \eqn{X_0, \ldots, X_n} of a complete sequence; at most \code{object$length + 1}
 #' @param ... Not used
 #' @details The \code{order} first states are drawn according to the initial law \code{object$init};
 #'   then each state is drawn conditionally on the \code{order} previous states.
@@ -935,7 +949,7 @@ simulate.dmm <- function(object, nsim = 1, seed = NULL, output_file = NULL, mode
   if (!(.is_count(nsim) && nsim >= 1)) stop("'nsim' must be a positive integer")
   if (!is.null(seed)) set.seed(seed)
 
-  if (is.null(model_size)) model_size <- object$length
+  if (is.null(model_size)) model_size <- object$length + 1L
   if (!(.is_count(model_size) && model_size >= 1)) stop("'model_size' must be a positive integer")
   if (model_size > object$length + 1) {
     stop("Simulated sequence is greater than model size")

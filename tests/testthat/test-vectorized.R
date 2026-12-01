@@ -4,9 +4,10 @@
 test_that("stationary laws at all positions", {
   for (x in list(model_ab1(), model_ab2())) {
     all <- getStationaryLaw(x, all.pos = TRUE)
-    for (p in c(1, 4, x$length))
-      expect_equal(unname(all[p, ]), unname(as.vector(getStationaryLaw(x, p))))
-    sd <- stationary_distributions(x, start = 1, end = x$length)[[1]]
+    expect_equal(rownames(all), paste0("pos ", 0:x$length))
+    for (p in c(0, 1, 4, x$length))
+      expect_equal(unname(all[p + 1, ]), unname(as.vector(getStationaryLaw(x, p))))
+    sd <- stationary_distributions(x, start = 0, end = x$length)[[1]]
     expect_equal(unname(sd[, ab]), unname(all))
   }
 })

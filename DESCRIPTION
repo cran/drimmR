@@ -1,7 +1,7 @@
 Type: Package
 Package: drimmR
 Title: Estimation, Simulation and Reliability of Drifting Markov Models
-Version: 1.1.0
+Version: 1.2.0
 Authors@R: c(person(given = "Nicolas",
                     family = "Vergne",
                     role = c("aut", "cre"),
@@ -41,19 +41,21 @@ Description: Estimation, simulation and exact computation of reliability
     appearance of words along a sequence are also computed. The methods are
     described in Vergne (2008) <doi:10.2202/1544-6115.1326> and Barbu and
     Vergne (2019) <doi:10.1007/s11009-018-9682-8>.
-URL: https://plmlab.math.cnrs.fr/lmrs/statistique/drimmR
+URL: https://plmlab.math.cnrs.fr/lmrs/statistique/drimmR,
+        https://github.com/nicolasv-dev/drimmR
+BugReports: https://github.com/nicolasv-dev/drimmR/issues
 License: GPL-3
-Depends: R (>= 2.10)
+Depends: R (>= 3.5.0)
 Encoding: UTF-8
 LazyData: true
 Suggests: knitr, rmarkdown, testthat (>= 3.0.0)
-Imports: seqinr, ggplot2, dplyr, Rdpack, reshape2, stats
+Imports: seqinr, ggplot2, Rdpack, stats, graphics, utils
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 RdMacros: Rdpack
 NeedsCompilation: no
 Config/roxygen2/version: 8.0.0
-Packaged: 2026-11-27 22:53:22 UTC; nvergne
+Packaged: 2026-12-01 16:26:45 UTC; nvergne
 Author: Nicolas Vergne [aut, cre] (<nicolas.vergne@univ-rouen.fr>),
   Corentin Lothodé [aut] (<corentin.lothode@univ-angers.fr>),
   Alexandre Seiller [aut],
@@ -65,4 +67,4 @@ Author: Nicolas Vergne [aut, cre] (<nicolas.vergne@univ-rouen.fr>),
   Georges Sadaka [aut]
 Maintainer: Nicolas Vergne <nicolas.vergne@univ-rouen.fr>
 Repository: CRAN
-Date/Publication: 2026-11-27 23:30:02 UTC
+Date/Publication: 2026-12-01 23:20:26 UTC

@@ -10,7 +10,7 @@ dmm(states, init, matrices, order, degree = length(matrices) - 1, length)
 \item{states}{Vector of states space of length s > 1}
 
 \item{init}{Initial law of the \eqn{k} first states: a numeric vector of length \eqn{s^k}
-(named or in the alphabetical order of the words of length \eqn{k}), or "unif" for the uniform
+(named, or in the order of the words of length \eqn{k} built from `states`), or "unif" for the uniform
 law, or "stationary" for the stationary law of \eqn{\Pi_{\frac{k-1}{n}}}.}
 
 \item{matrices}{A list of \code{degree}+1 transition matrices of dimension \eqn{(s^k, s)}
@@ -45,11 +45,12 @@ For a linear drifting Markov chain (\eqn{d = 1}), we have
 \eqn{\Pi_{\frac{t}{n}} = ( 1 - \frac{t}{n}) \Pi_0 + \frac{t}{n} \Pi_1}.
 
 Each matrix of `matrices` has \eqn{s^k} rows (one for each word of length \eqn{k}) and
-\eqn{s} columns (one for each state). If the matrices have no row names, the rows are taken in
-the alphabetical order of the words of length \eqn{k} (as in \link[drimmR]{fitdmm}); otherwise the
-rows are reordered according to their names. The columns are in the order of `states` (or
-reordered according to their names). In the returned object, the states are sorted in alphabetical
-order, as in \link[drimmR]{fitdmm}.
+\eqn{s} columns (one for each state). Without names, the columns are in the order of `states`
+and the rows are the words of length \eqn{k} built from `states` in this order (for
+\code{states = c("u", "d")} and \eqn{k = 2}: uu, ud, du, dd); with names, they are reordered
+according to their names. The same applies to `init`. In the returned object, the states are
+sorted in alphabetical order, as in \link[drimmR]{fitdmm}, and the rows of the matrices and the
+initial law are reordered accordingly.
 }
 \examples{
 states <- c("a", "c", "g", "t")

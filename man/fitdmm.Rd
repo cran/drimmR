@@ -34,7 +34,8 @@ the word of length k. If \code{init.estim} = "stationary", then \code{init.estim
 estimated by using the stationary law of the point of support transition
 matrices of each letter. If \code{init.estim} = "unif",
 then, \code{init.estim} of each letter is estimated by using \eqn{\frac{1}{s}}. Or
-`init.estim`= customisable vector of length \eqn{|E|^k}. See Details for the formulas.}
+`init.estim`= customisable vector of length \eqn{|E|^k} (named, or in the order of the words of
+length k built from `states` as given). See Details for the formulas.}
 
 \item{fit.method}{Default="sum". If \code{sequences} is a list of several character vectors,
 \code{fit.method}="sum" gives the usual LSE over all the sample paths (a list of a single character

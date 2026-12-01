@@ -28,11 +28,11 @@ test_that("the order of the states does not change the model", {
   expect_equal(word_probability("ac", 10, reversed), word_probability("ac", 10, sorted))
 })
 
-test_that("dmm keeps the user's order of unnamed columns", {
-  M <- matrix(c(0.9, 0.1, 0.4, 0.6), 2, byrow = TRUE)  # columns b, a; rows a, b
+test_that("dmm keeps the user's order of unnamed rows and columns", {
+  M <- matrix(c(0.9, 0.1, 0.4, 0.6), 2, byrow = TRUE)  # rows and columns b, a
   x <- dmm(c("b", "a"), init = c(0.5, 0.5), matrices = list(M, M), order = 1, length = 10)
   expect_equal(x$states, ab)
-  expect_equal(unname(x$matrices$Pi0["a", ]), c(0.1, 0.9))
+  expect_equal(unname(x$matrices$Pi0["a", ]), c(0.6, 0.4))
 })
 
 test_that("fitdmm estimates the transition matrices of a simulated model", {

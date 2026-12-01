@@ -6,7 +6,8 @@
 #'   at their positions
 #' @param x An object of class \code{dmm}
 #' @param output_file (Optional) A file containing the probability (e.g,"C:/.../PROB.txt")
-#' @param internal \code{FALSE} (default) ; \code{TRUE} (for internal use of word applications)
+#' @param internal \code{FALSE} (default). For internal use only: with \code{TRUE}, the result is not
+#'   named
 #' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Victor Mataigne, Alexandre Seiller
 #'
@@ -111,8 +112,7 @@ word_probabilities <-function(word, pos, x,  output_file=NULL,plot=FALSE){
 #' @author Victor Mataigne, Alexandre Seiller
 #'
 #' @return A dataframe of word probabilities along the positions of the sequence
-#' @import  ggplot2 reshape2
-#' @rawNamespace import(dplyr, except = count)
+#' @import  ggplot2
 #' @importFrom Rdpack reprompt
 #' @references
 #' \insertRef{BaVe2018}{drimmR}
@@ -144,7 +144,7 @@ words_probabilities <- function(words, pos, x, output_file=NULL, plot=FALSE) {
   probabilities[, -1] <- .word_probs_pairs(x, rep(words, each = length(positions)),
                                            rep(positions, times = length(words)))
   words_probabilities <- data.frame(probabilities)
-  colnames(words_probabilities) <- c("position",paste0("probability word '",words[c(1:length(words))]," '") )
+  colnames(words_probabilities) <- c("position", paste0("probability word '", words, "'"))
 
 
   if (!is.null(output_file))
@@ -152,16 +152,13 @@ words_probabilities <- function(words, pos, x, output_file=NULL, plot=FALSE) {
 
   # probability plot
   if(isTRUE(plot)){
-    colnames(probabilities) <- c("position",words[1:length(words)])
-    # probabilities<- subset(probabilities, position %in% c(pos[1]:pos[2]))
-    frame <- data.frame(reshape2::melt(probabilities[,-1]))
-    frame <- frame[,-1]
-    frame <- cbind(rep(c(pos[1]:pos[2]),length(words)),frame)
-    colnames(frame) <-c("position","word","probability")
+    frame <- data.frame(position = rep(positions, times = length(words)),
+                        word = rep(words, each = length(positions)),
+                        probability = as.vector(probabilities[, -1]))
     fig <- list()
     for (o in c(1:length(words))){
 
-      fig[[o]] <- frame %>% dplyr::filter(word==words[o]) %>%  ggplot2::ggplot(aes(x=position, y=probability)) +
+      fig[[o]] <- ggplot2::ggplot(frame[frame$word == words[o], ], aes(x=position, y=probability)) +
         ggplot2::geom_line() + geom_point() + scale_x_continuous(name= "Position",breaks = c(pos[1],pos[2])) +
         ggplot2::ggtitle(paste0("Overall frame : \n Probability of the word '", words[o],"' at each position of the frame")) +
         ggplot2::theme_bw()
@@ -248,11 +245,11 @@ lengthWord_probabilities <- function(m, sequence, pos, x, output_file=NULL, plot
     fig2 <- list()
     for (o in c(1:length(x$states))){
 
-      fig2[[o]] <- frame %>% filter(last==x$states[o]) %>%  ggplot(aes(x=position, y=as.numeric(probability), group=word,colour=word)) +
+      fig2[[o]] <- ggplot(frame[frame$last == x$states[o], ], aes(x=position, y=as.numeric(probability), group=word,colour=word)) +
         geom_line() + geom_point() + theme_bw() + theme(panel.spacing.y=unit(1,"cm")) +
         guides(shape=guide_legend(title=NULL, override.aes = list(alpha = 1))) + scale_x_continuous(name= "Position",breaks = c(pos[1],pos[2])) +
         theme(axis.title.x = element_text(size=10, face="bold"), legend.title =element_text(size=10, face="bold" ), axis.text =element_text(size=10, face="bold" ),legend.text=element_text(size=10)) +
-        facet_wrap(.~word, scales = "free_y") + labs(x = "Position", y = "Probability",title=paste0("Words ending with '",x$states[o],"'"), fill="Package :") +
+        facet_wrap(.~word, scales = "free_y") + labs(x = "Position", y = "Probability",title=paste0("Words ending with '",x$states[o],"'")) +
         theme(title=element_text(size=15,face="bold"))
     }
     fig <-  append(list(fig1),fig2)

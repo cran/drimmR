@@ -21,6 +21,10 @@ states <- c("a","c","g","t")
 dmm <- fitdmm(lambda, 1, 1, states, init.estim="freq", fit.method="sum")
 dmm
 
+## ----fig.width = 7, fig.height = 6, out.width = "90%"-------------------------
+summary(dmm, lambda)
+plot(dmm)
+
 ## -----------------------------------------------------------------------------
 data(lambda, package = "drimmR")
 sequence <- c("a","g","g","t","c","g","a","t","a","a","a")

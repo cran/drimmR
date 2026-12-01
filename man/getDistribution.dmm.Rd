@@ -13,7 +13,8 @@
 
 \item{all.pos}{`FALSE` (default, evaluation at position index) ; `TRUE` (evaluation for all position indices)}
 
-\item{internal}{`FALSE` (default) ; `TRUE` (only the product of the transition matrices from position k to \code{pos}, without the initial law)}
+\item{internal}{`FALSE` (default). For internal use only (the value \code{TRUE} may change without
+notice): returns only the product of the transition matrices from position k to \code{pos}}
 
 \item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }

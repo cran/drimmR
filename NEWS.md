@@ -1,3 +1,35 @@
+# drimmR 1.2.0
+
+## New Features
+
+- Standard S3 methods for the class `dmm`: `print()` shows the characteristics of the model (order, degree, length, states, number of parameters, initial law and points of support) instead of the whole list; `summary()` adds the stationary laws of the states at the beginning, in the middle and at the end of the sequence and, for given sequences, their length, log-likelihood, AIC and BIC; `plot()` draws the transition probabilities (one panel per context) or the stationary laws along the sequence.
+
+## Changes
+
+- `simulate()` now simulates by default a complete sequence `X_0, ..., X_n` of the model, that is `model_size = n + 1` states (previously `n`).
+- `dmm()`: without names, the rows of the transition matrices and the initial law follow the order of `states` given by the user, as the columns already did (previously, the rows and the initial law were read in the alphabetical order of the states while the columns followed `states`, so that a model given with `states = c("u", "d")` was silently misread). The same rule applies to an unnamed initial law given to `fitdmm()`.
+- The column names of `words_probabilities()` no longer contain a trailing space (`"probability word 'cgt'"` instead of `"probability word 'cgt '"`).
+- The warning given by `fitdmm()` when negative estimated probabilities are set to 0 is clearer (number of such probabilities and their minimum, instead of "Error in model"), and is no longer given for values that are negative only by rounding errors.
+- The argument `internal` of `getStationaryLaw()`, `getDistribution()` and `word_probability()` is documented as being for internal use only.
+- `getStationaryLaw(all.pos = TRUE)` gives the stationary laws at the positions 0 to n (previously 1 to n, the position 0 being omitted), and works for models of order 0 (it failed).
+
+## Bug Fixes
+
+- `plot()` failed for models of order 0.
+- The graphics of `lengthWord_probabilities()` no longer contain a spurious label (`fill = "Package :"`).
+
+## Other Changes
+
+- `R (>= 3.5.0)` is required (the code uses `isFALSE()`; `R (>= 2.10)` was declared).
+- The packages `dplyr` and `reshape2` are no longer used: the graphics of `words_probabilities()` and `lengthWord_probabilities()` are built with base R.
+- `citation("drimmR")` gives the package and the two articles describing the methods (`inst/CITATION`).
+- The documentation of the data `lambda` gives its format, its source (GenBank J02459) and a reference.
+- Vignette: the link to the former WebDRIMM server, which no longer exists, is replaced by the source code repository of WebDRIMM (<https://github.com/nicolasv-dev/webdrimm>).
+- The reference index of the pkgdown site groups the functions by task.
+- More unit tests (coverage from 74% to 88%): the estimators `"mle"`, `"prod"`, `"stationary"` and `"unif"` of the initial law, models of order 0, output files and graphics, `fit.method = "mean"` with sequences of different lengths, the checks of `dmm()`, the default length of `simulate()`, the names of the outputs and the citation.
+
+---
+
 # drimmR 1.1.0
 
 ## New Features

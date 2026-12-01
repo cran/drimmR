@@ -13,7 +13,7 @@ getDistribution(x, pos, all.pos = FALSE, internal = FALSE, ncpu = 2)
 
 \item{all.pos}{`FALSE` (evaluation at position index) ; `TRUE` (evaluation for all position indices)}
 
-\item{internal}{`FALSE` (default) ; `TRUE` (for internal use of the \link[drimmR]{distributions} function)}
+\item{internal}{`FALSE` (default). For internal use only (the value \code{TRUE} may change without notice)}
 
 \item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }

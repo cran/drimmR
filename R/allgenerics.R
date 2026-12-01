@@ -109,7 +109,7 @@ getTransitionMatrix <- function(x, pos) {
 #' @param x An object for which the stationary laws of the DMM can be computed.
 #' @param pos A positive integer giving the position along the sequence on which the stationary law of the DMM should be computed
 #' @param all.pos `FALSE` (default, evaluation at position index) ; `TRUE` (evaluation for all position indices)
-#' @param internal `FALSE` (default) ; `TRUE` (for internal use of the initial law computation)
+#' @param internal `FALSE` (default). For internal use only (the value \code{TRUE} may change without notice)
 #' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #'
@@ -138,7 +138,7 @@ getStationaryLaw <- function(x, pos, all.pos=FALSE, internal=FALSE, ncpu=2) {
 #' @param x An object for which the distributions of the DMM can be computed.
 #' @param pos A positive integer giving the position along the sequence on which the distribution of the DMM should be computed
 #' @param all.pos `FALSE` (evaluation at position index) ; `TRUE` (evaluation for all position indices)
-#' @param internal `FALSE` (default) ; `TRUE` (for internal use of the \link[drimmR]{distributions} function)
+#' @param internal `FALSE` (default). For internal use only (the value \code{TRUE} may change without notice)
 #' @param ncpu Default=2. Kept for compatibility: the computation is sequential.
 #' @author Alexandre Seiller
 #' @importFrom Rdpack reprompt

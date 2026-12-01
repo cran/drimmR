@@ -17,7 +17,8 @@ at their positions}
 
 \item{output_file}{(Optional) A file containing the probability (e.g,"C:/.../PROB.txt")}
 
-\item{internal}{\code{FALSE} (default) ; \code{TRUE} (for internal use of word applications)}
+\item{internal}{\code{FALSE} (default). For internal use only: with \code{TRUE}, the result is not
+named}
 
 \item{ncpu}{Default=2. Kept for compatibility: the computation is sequential.}
 }
